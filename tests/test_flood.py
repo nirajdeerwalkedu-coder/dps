@@ -64,3 +64,8 @@ def test_warning_starts_above_30_percent(monkeypatch):
 @pytest.mark.parametrize("rain, level", [(1, "LOW"), (30, "MODERATE"), (70, "HIGH")])
 def test_rain_outlook(rain, level):
     assert weather.rain_outlook([{"rain": rain}] * 3)["level"] == level
+
+
+def test_push_test_needs_a_signed_up_phone(client):
+    client.post("/api/signup", json=USER)
+    assert client.post("/api/push/test", json={"endpoint": "https://fcm.googleapis.com/x"}).status_code == 404

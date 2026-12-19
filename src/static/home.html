@@ -20,6 +20,7 @@
       <div class="clear-form">
         <button type="button" class="btn" id="btn-protect">Turn on alarm</button>
         <button type="button" class="btn btn-outline" id="btn-test-sound">Test sound</button>
+        <button type="button" class="btn btn-outline" id="btn-test-push">Test with phone locked</button>
       </div>
     </section>
 
@@ -108,6 +109,16 @@
       </article>
     </section>
   </main>
+  <div class="ask hidden" id="ask" role="dialog" aria-labelledby="ask-title">
+    <div class="card">
+      <h2 id="ask-title">Allow flood alerts?</h2>
+      <p class="muted">We will send a notification to this phone, also when it is locked, if the water goes above 30%.</p>
+      <div class="clear-form">
+        <button type="button" class="btn" id="ask-yes">Allow</button>
+        <button type="button" class="btn btn-outline" id="ask-no">Not now</button>
+      </div>
+    </div>
+  </div>
   {% include "_alarm.html" %}
 </body>
 </html>

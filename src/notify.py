@@ -31,12 +31,26 @@ PUSH_HOSTS = ("fcm.googleapis.com", ".push.services.mozilla.com",
               ".notify.windows.com", ".push.apple.com")
 
 
+_key_is_shared = False
+
+
 def _vapid():
-    if not KEY_FILE.exists():
-        key = Vapid02()
-        key.generate_keys()
+    """The laptop and the online copy must sign with the SAME key, or phones reject the alert.
+    So the key is kept in Firebase (server_secrets/, which browsers cannot read)."""
+    global _key_is_shared
+    if not _key_is_shared:
+        ref = config.db_ref("server_secrets/vapid")
+        saved = ref.get()
         KEY_FILE.parent.mkdir(exist_ok=True)
-        key.save_key(str(KEY_FILE))
+        if saved:
+            KEY_FILE.write_text(saved["pem"])
+        else:
+            if not KEY_FILE.exists():
+                key = Vapid02()
+                key.generate_keys()
+                key.save_key(str(KEY_FILE))
+            ref.set({"pem": KEY_FILE.read_text()})
+        _key_is_shared = True
     return Vapid02.from_file(str(KEY_FILE))
 
 
@@ -57,9 +71,12 @@ def _key_for(endpoint):
     return "push_subscriptions/" + hashlib.sha256(endpoint.encode()).hexdigest()
 
 
-def _send_all(title, message):
+def _send_all(title, message, only=None):
     try:
-        subscriptions = config.db_ref("push_subscriptions").get() or {}
+        if only:
+            subscriptions = {only.split("/")[1]: config.db_ref(only).get()}
+        else:
+            subscriptions = config.db_ref("push_subscriptions").get() or {}
         _vapid()   # make sure the key file exists
     except Exception as error:   # no internet must never stop the flood monitor
         print(f"[notify] WARN    Notifications not sent: {error}", flush=True)
@@ -107,6 +124,15 @@ def register_push(app):
             return jsonify(ok=False, error="The browser keys are missing."), 400
         config.db_ref(_key_for(endpoint)).set(
             {"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}})
+        return jsonify(ok=True)
+
+    @app.route("/api/push/test", methods=["POST"])
+    def push_test():
+        path = _key_for(str((request.get_json(silent=True) or {}).get("endpoint", "")))
+        if not config.db_ref(path).get():
+            return jsonify(ok=False, error="This phone is not signed up yet."), 404
+        # a short wait so there is time to lock the phone; only this phone gets it
+        threading.Timer(10, _send_all, ("TEST flood alert", "This is only a test.", path)).start()
         return jsonify(ok=True)
 
     @app.route("/api/push/subscribe", methods=["DELETE"])

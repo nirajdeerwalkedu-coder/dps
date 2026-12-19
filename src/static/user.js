@@ -159,11 +159,15 @@ if ($("btn-protect")) {
       return "Alarm and notifications are off on this device.";
     }
     if ((await Notification.requestPermission()) !== "granted") return "Notifications are blocked. Allow them in your browser settings.";
+    const { key } = await (await fetch("/api/push/key")).json();
+    const bytes = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    if (subscription && String(new Uint8Array(subscription.options.applicationServerKey)) !== String(bytes)) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
     if (!subscription) {
-      const { key } = await (await fetch("/api/push/key")).json();
-      const bytes = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
       subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true, applicationServerKey: Uint8Array.from(bytes, (c) => c.charCodeAt(0)) });
+        userVisibleOnly: true, applicationServerKey: bytes });
     }
     if (!(await send("POST", subscription.toJSON())).ok) throw new Error("the server refused");
     return "All set. You will get a notification even when this page is closed.";
@@ -177,6 +181,25 @@ if ($("btn-protect")) {
     else if (alerts.length) { unlocked = true; ring(alerts[0]); }
     try { note.textContent = await notifications(armed); }
     catch (error) { note.textContent = "The siren is on, but notifications failed: " + error.message; }
+  });
+  // ask once; the browser only shows its permission box after a tap
+  if (!armed && !sessionStorage.getItem("asked")) $("ask").classList.remove("hidden");
+  const closeAsk = () => { sessionStorage.setItem("asked", "1"); $("ask").classList.add("hidden"); };
+  $("ask-no").addEventListener("click", closeAsk);
+  $("ask-yes").addEventListener("click", () => { closeAsk(); $("btn-protect").click(); });
+
+  $("btn-test-push").addEventListener("click", async () => {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration();
+      const subscription = await registration?.pushManager.getSubscription();
+      if (!subscription) { note.textContent = "Turn on the alarm and allow notifications first."; return; }
+      const response = await fetch("/api/push/test", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+      note.textContent = response.ok ? "Lock your phone now. A test alert arrives in 10 seconds."
+        : "Turn the alarm off and on again, then retry.";
+    } catch (error) {
+      note.textContent = "Could not start the test. Check your internet connection.";
+    }
   });
   $("btn-test-sound").addEventListener("click", () => {
     unlocked = true;

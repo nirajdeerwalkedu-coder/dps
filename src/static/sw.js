@@ -4,7 +4,9 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(data.title || "Flood alert", {
     body: data.body || "",
     requireInteraction: true,   // stays on screen until dismissed
-    vibrate: [400, 200, 400, 200, 400],
+    tag: "flood-alert",
+    renotify: true,             // buzz again for every new alert
+    vibrate: [800, 200, 800, 200, 800, 200, 800],
   }));
 });
 

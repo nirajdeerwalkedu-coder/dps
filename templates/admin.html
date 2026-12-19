@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | Flood Alert Hub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><div><h1>Flood Alert Hub</h1><p class="tagline">Control centre</p></div></div>
+    <nav class="nav">
+      <a href="{{ url_for('dashboard') }}">View website</a>
+      <button type="button" class="btn btn-outline" data-theme-toggle>Light / dark</button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <form class="card admin-form login-card" id="login-form">
+      <h2>Admin sign in</h2>
+      <label>Admin PIN <input type="password" id="pin" autocomplete="current-password" required></label>
+      <button type="submit" class="btn">Log in</button>
+    </form>
+
+    <p class="stale-note hidden" id="message" role="status"></p>
+
+    <div class="hidden admin-layout" id="panel">
+      <aside class="side">
+        <button type="button" class="side-link active" data-tab="overview">Overview</button>
+        <button type="button" class="side-link" data-tab="controls">Controls</button>
+        <button type="button" class="side-link" data-tab="content">Website text</button>
+        <button type="button" class="side-link" data-tab="alerts">Alerts</button>
+        <button type="button" class="side-link" data-tab="users">Users</button>
+        <button type="button" class="side-link" id="btn-logout">Log out</button>
+      </aside>
+
+      <div>
+        <section data-panel="overview">
+          <div class="stats">
+            <div class="stat"><span>Total alerts</span><strong id="sum-alerts">--</strong></div>
+            <div class="stat"><span>Danger alerts</span><strong id="sum-danger">--</strong></div>
+            <div class="stat"><span>Registered users</span><strong id="sum-users">--</strong></div>
+            <div class="stat stat-help"><span>Need help</span><strong id="sum-help">--</strong></div>
+          </div>
+          <h3>Device</h3>
+          <p class="card" id="live-status">Loading...</p>
+          <h3>Alerts in the last 7 days</h3>
+          <div class="card bars" id="alert-chart"></div>
+        </section>
+
+        <section class="hidden" data-panel="controls">
+          <h3>Flood gate</h3>
+          <p class="muted">Open and Close switch off automatic protection. Press Automatic when you finish.</p>
+          <div class="card clear-form">
+            <button type="button" class="btn btn-danger" data-gate="close">Close gate</button>
+            <button type="button" class="btn" data-gate="open">Open gate</button>
+            <button type="button" class="btn btn-outline" data-gate="auto">Automatic</button>
+          </div>
+          <h3>Alarm test</h3>
+          <p class="muted">Shows a test banner on every open dashboard and notifies subscribers.</p>
+          <div class="card clear-form">
+            <button type="button" class="btn" id="btn-test-start">Send test alert</button>
+            <button type="button" class="btn btn-outline" id="btn-test-stop">End test</button>
+            <button type="button" class="btn btn-outline" id="btn-banner">Remove all live banners</button>
+          </div>
+        </section>
+
+        <section class="hidden" data-panel="content">
+          <h3>Website text</h3>
+          <p class="muted">Leave a box empty to keep the original text.</p>
+          <form class="card admin-form" id="content-form">
+            {% for name, limit in fields.items() %}
+            <label>{{ name | capitalize }}
+              <textarea id="field-{{ name }}" name="{{ name }}" maxlength="{{ limit }}" rows="{{ 5 if name == 'about' else 2 }}"></textarea>
+            </label>
+            {% endfor %}
+            <button type="submit" class="btn">Save text</button>
+          </form>
+        </section>
+
+        <section class="hidden" data-panel="alerts">
+          <h3>Alert history</h3>
+          <div class="clear-form">
+            <input type="search" class="search" data-filter-rows="alert-rows" placeholder="Search alerts">
+            <a class="btn btn-outline" href="/api/admin/alerts.csv" download>Download CSV</a>
+            <button type="button" class="btn btn-danger" id="btn-delete-all">Delete all alerts</button>
+          </div>
+          <div class="card table-wrap"><table class="history-table"><tbody id="alert-rows"></tbody></table></div>
+        </section>
+
+        <section class="hidden" data-panel="users">
+          <h3>Users <span class="muted" id="user-count"></span></h3>
+          <p class="muted">People who asked for help are listed first.</p>
+          <input type="search" class="search" data-filter-rows="user-rows" placeholder="Search users">
+          <div class="card table-wrap"><table class="history-table"><tbody id="user-rows"></tbody></table></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

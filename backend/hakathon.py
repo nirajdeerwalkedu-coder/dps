@@ -28,6 +28,7 @@ import serial
 from serial.tools import list_ports
 
 import firebase_config as config
+import notify
 from firebase_config import db_ref, FirebaseSetupError
 
 
@@ -54,7 +55,9 @@ monitor_state = {
     "arduino_connected": False,
     "serial_port": None,
     "firebase_ok": False,
+    "last_reading": None,
     "last_reading_time": None,
+    "pending_command": None,    # gate command waiting to be sent to the Arduino
     "readings_received": 0,
     "alerts_created": 0,
     "last_error": None,
@@ -190,6 +193,7 @@ def create_alert(hazard, severity, reading):
         "water_level": reading["water_level"],
     }
     log(f"ALERT  {hazard} {severity}: {message}", "ALERT")
+    notify.send(f"{severity}: {hazard.lower()} alert", message)
 
     # alerts/ = permanent history (stays until someone clears it)
     alert_id = firebase_write("push", "alerts", alert)
@@ -373,6 +377,7 @@ def process_reading(reading, flood_tracker):
 
     with state_lock:
         monitor_state["readings_received"] += 1
+        monitor_state["last_reading"] = latest
         monitor_state["last_reading_time"] = latest["last_updated"]
 
     flood_tracker.check(reading["flood_status"], reading)
@@ -486,6 +491,12 @@ def run_monitor(stop_event):
 
         # Read one line (waits up to 1 second)
         try:
+            with state_lock:
+                command = monitor_state["pending_command"]
+                monitor_state["pending_command"] = None
+            if command:
+                connection.write(command.encode())
+                log(f"Sent gate command '{command}' to the Arduino.")
             raw_line = connection.readline()
         except (serial.SerialException, OSError) as error:
             mark_arduino_disconnected(f"USB connection lost ({error})")
@@ -569,7 +580,7 @@ def main():
     log(f"Dashboard: open http://127.0.0.1:{config.FLASK_PORT} in your browser")
     log("Press Ctrl+C to stop.")
     try:
-        web_app.run(host="127.0.0.1", port=config.FLASK_PORT, debug=False, use_reloader=False)
+        web_app.run(host="0.0.0.0", port=config.FLASK_PORT, debug=False, use_reloader=False)
     except KeyboardInterrupt:
         pass
     finally:

@@ -1,0 +1,116 @@
+"""
+notify.py  -  browser notifications sent by this website (Web Push)
+
+A visitor presses "Turn on notifications" on the dashboard. Their browser gives
+us an address at its own push service, which we keep in Firebase under
+push_subscriptions/ (browsers are not allowed to read that path). When there
+is an alert we send it there, and it pops up even if the website is closed.
+
+Browsers only allow this on http://127.0.0.1 or on an https:// address.
+"""
+
+import base64
+import hashlib
+import json
+import threading
+from urllib.parse import urlparse
+
+from cryptography.hazmat.primitives import serialization
+from flask import jsonify, request, send_from_directory
+from py_vapid import Vapid02
+from pywebpush import WebPushException, webpush
+
+import firebase_config as config
+
+# Our signing key is made on first use. secrets/ is never uploaded to git.
+KEY_FILE = config.PROJECT_FOLDER / "secrets" / "vapid_private.pem"
+CONTACT = "mailto:admin@floodalerthub.org"   # push services ask for a contact
+
+# We only ever send to the real browser push services, never to any other address
+PUSH_HOSTS = ("fcm.googleapis.com", ".push.services.mozilla.com",
+              ".notify.windows.com", ".push.apple.com")
+
+
+def _vapid():
+    if not KEY_FILE.exists():
+        key = Vapid02()
+        key.generate_keys()
+        KEY_FILE.parent.mkdir(exist_ok=True)
+        key.save_key(str(KEY_FILE))
+    return Vapid02.from_file(str(KEY_FILE))
+
+
+def public_key():
+    raw = _vapid().public_key.public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def allowed(endpoint):
+    url = urlparse(str(endpoint))
+    host = url.hostname or ""
+    return url.scheme == "https" and any(
+        host == h or (h.startswith(".") and host.endswith(h)) for h in PUSH_HOSTS)
+
+
+def _key_for(endpoint):
+    return "push_subscriptions/" + hashlib.sha256(endpoint.encode()).hexdigest()
+
+
+def _send_all(title, message):
+    try:
+        subscriptions = config.db_ref("push_subscriptions").get() or {}
+        _vapid()   # make sure the key file exists
+    except Exception as error:   # no internet must never stop the flood monitor
+        print(f"[notify] WARN    Notifications not sent: {error}", flush=True)
+        return
+    data = json.dumps({"title": title, "body": message})
+    for key, subscription in subscriptions.items():
+        try:
+            webpush(subscription, data, vapid_private_key=str(KEY_FILE),
+                    vapid_claims={"sub": CONTACT}, ttl=3600, timeout=10,
+                    headers={"Urgency": "high"})
+        except WebPushException as error:
+            status = getattr(error.response, "status_code", None)
+            if status in (404, 410):   # that browser unsubscribed
+                config.db_ref("push_subscriptions/" + key).delete()
+            else:
+                print(f"[notify] WARN    One notification failed: {error}", flush=True)
+        except Exception as error:
+            print(f"[notify] WARN    One notification failed: {error}", flush=True)
+
+
+def send(title, message):
+    """Send in the background so a slow network never delays the sensor readings."""
+    threading.Thread(target=_send_all, args=(title, message), daemon=True).start()
+
+
+def register_push(app):
+    @app.route("/sw.js")
+    def service_worker():
+        # served from the top level so it covers the whole website
+        return send_from_directory(app.static_folder, "js/sw.js", max_age=0)
+
+    @app.route("/api/push/key")
+    def push_key():
+        return jsonify(ok=True, key=public_key())
+
+    @app.route("/api/push/subscribe", methods=["POST"])
+    def push_subscribe():
+        body = request.get_json(silent=True) or {}
+        endpoint = str(body.get("endpoint", ""))
+        keys = body.get("keys") or {}
+        if not allowed(endpoint) or len(endpoint) > 1000 or not isinstance(keys, dict):
+            return jsonify(ok=False, error="That is not a browser push address."), 400
+        p256dh, auth = str(keys.get("p256dh", "")), str(keys.get("auth", ""))
+        if not (0 < len(p256dh) <= 200 and 0 < len(auth) <= 100):
+            return jsonify(ok=False, error="The browser keys are missing."), 400
+        config.db_ref(_key_for(endpoint)).set(
+            {"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}})
+        return jsonify(ok=True)
+
+    @app.route("/api/push/subscribe", methods=["DELETE"])
+    def push_unsubscribe():
+        endpoint = str((request.get_json(silent=True) or {}).get("endpoint", ""))
+        config.db_ref(_key_for(endpoint)).delete()
+        return jsonify(ok=True)

@@ -10,17 +10,20 @@ Routes:
   GET  /                   -> the dashboard (templates/index.html)
   GET  /api/status         -> backend status as JSON (used by the System Status card)
   POST /api/alerts/clear   -> clears the alert history (needs the PIN from .env)
+  GET  /admin              -> the admin panel (see admin.py)
 
 Start the whole project with:   python hakathon.py
 (Running "python app.py" also works - it just starts hakathon.py for you.)
 """
 
-import hmac
 import threading
 
 from flask import Flask, jsonify, render_template, request
 
 import firebase_config as config
+from accounts import register_accounts
+from admin import check_pin, register_admin
+from notify import register_push
 
 
 def create_app(monitor_state, state_lock=None):
@@ -65,13 +68,10 @@ def create_app(monitor_state, state_lock=None):
         # The website is not allowed to delete data in Firebase (see the
         # security rules), so clearing goes through the Python server,
         # which checks a PIN first.
-        if not config.CLEAR_ALERTS_PIN:
-            return jsonify(ok=False, error="CLEAR_ALERTS_PIN is not set in .env, so clearing is turned off."), 403
-
         body = request.get_json(silent=True) or {}
-        typed_pin = str(body.get("pin", ""))
-        if not hmac.compare_digest(typed_pin.encode(), config.CLEAR_ALERTS_PIN.encode()):
-            return jsonify(ok=False, error="Wrong PIN."), 401
+        problem = check_pin(body.get("pin", ""))   # same PIN and lock-out as /admin
+        if problem:
+            return jsonify(ok=False, error=problem[0]), problem[1]
 
         try:
             config.db_ref("alerts").delete()
@@ -81,6 +81,9 @@ def create_app(monitor_state, state_lock=None):
         print("[web]    INFO    Alert history cleared from the dashboard.", flush=True)
         return jsonify(ok=True)
 
+    register_admin(app, monitor_state, state_lock)
+    register_accounts(app)
+    register_push(app)
     return app
 
 

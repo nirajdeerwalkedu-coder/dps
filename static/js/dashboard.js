@@ -69,6 +69,8 @@ function startListeners() {
     (snapshot) => {
       latestReading = snapshot.val();
       renderLiveMonitoring();
+      addToChart(latestReading);
+      window.dispatchEvent(new CustomEvent("flood:reading", { detail: latestReading }));
       refreshStatusArea();
     },
     handleReadError
@@ -80,6 +82,7 @@ function startListeners() {
     (snapshot) => {
       systemStatus = snapshot.val();
       renderThresholds();
+      renderSiteContent();
       refreshStatusArea();
     },
     handleReadError
@@ -105,6 +108,7 @@ function startListeners() {
       });
       allAlerts.sort((a, b) => (b.timestamp_ms || 0) - (a.timestamp_ms || 0));
       renderHistory();
+      window.dispatchEvent(new CustomEvent("flood:alerts", { detail: allAlerts }));
     },
     handleReadError
   );
@@ -149,6 +153,20 @@ function renderLiveMonitoring() {
   $("flood-explain").textContent = floodText[r.flood_status] || "Unknown status.";
 }
 
+// Text changed from the admin panel. An empty field keeps the original text.
+const originalText = {};
+
+function renderSiteContent() {
+  const content = (systemStatus && systemStatus.site_content) || {};
+  const places = { title: "site-title", tagline: "site-tagline", about: "site-about",
+                   footer: "site-footer-text", announcement: "site-announcement" };
+  for (const [name, id] of Object.entries(places)) {
+    originalText[name] ??= $(id).textContent;
+    $(id).textContent = content[name] || originalText[name];
+  }
+  $("site-announcement").classList.toggle("hidden", !content.announcement);
+}
+
 // Show the warning/danger lines from the Arduino settings on the meter
 function renderThresholds() {
   const cfg = (systemStatus && systemStatus.arduino_config) || null;
@@ -185,6 +203,8 @@ function renderAlertBanner() {
     for (const id of ids) {
       if (!knownActiveAlertIds.has(id)) {
         playAlarm();
+        window.dispatchEvent(new CustomEvent("flood:newalert",
+          { detail: alerts.find((a) => (a.alert_id || a.timestamp_ms) === id) }));
         break;
       }
     }
@@ -204,6 +224,7 @@ function renderAlertBanner() {
   const hasDanger = visible.some((a) => a.severity === "DANGER");
 
   $("alert-title").textContent = hasDanger ? "DANGER: flood risk" : "WARNING: water is rising";
+  if (visible.every((a) => a.test)) $("alert-title").textContent = "TEST ALERT (not a real flood)";
   banner.classList.toggle("warning-only", !hasDanger);
 
   const list = $("alert-list");
@@ -213,7 +234,7 @@ function renderAlertBanner() {
     box.className = "alert-item";
 
     const heading = document.createElement("strong");
-    heading.textContent = "Flood - " + alert.severity;
+    heading.textContent = alert.test ? "Alarm test" : "Flood - " + alert.severity;
 
     const time = document.createElement("p");
     time.className = "alert-time";
@@ -518,3 +539,79 @@ function updateErrorLine() {
   line.textContent = messages.join("  |  ");
   line.classList.toggle("hidden", messages.length === 0);
 }
+
+
+// =========================================================
+// Trend chart, notifications and the account link
+// =========================================================
+const trend = [];
+let lastCharted = null;
+
+function addToChart(reading) {
+  if (!reading || reading.last_updated_ms === lastCharted) return;
+  lastCharted = reading.last_updated_ms;
+  trend.push(clampPercent(Number(reading.water_level)));
+  if (trend.length > 120) trend.shift();
+  $("chart-line").setAttribute("points",
+    trend.map((v, i) => (300 - (trend.length - 1 - i) * (300 / 119)) + "," + (100 - v)).join(" "));
+  $("chart-stats").textContent = "Highest " + Math.max(...trend) + "% · lowest " + Math.min(...trend) + "%";
+}
+
+// Notifications sent by the server, shown even when this page is closed.
+// Browsers only allow them on localhost or https.
+async function setUpNotifications() {
+  const button = $("btn-notify");
+  const note = $("sound-note");
+  if (!window.isSecureContext) {
+    note.textContent += " Notifications need an https:// address.";
+    return;
+  }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+
+  const registration = await navigator.serviceWorker.register("/sw.js");
+  let subscription = await registration.pushManager.getSubscription();
+  const label = () => {
+    button.textContent = subscription ? "Notifications: ON" : "Turn on notifications";
+    button.classList.toggle("on", !!subscription);
+  };
+  const send = async (method, data) => {
+    const response = await fetch("/api/push/subscribe", {
+      method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+    });
+    if (!response.ok) throw new Error("the server refused");
+  };
+  label();
+  button.classList.remove("hidden");
+
+  button.addEventListener("click", async () => {
+    try {
+      if (subscription) {
+        await send("DELETE", { endpoint: subscription.endpoint });
+        await subscription.unsubscribe();
+        subscription = null;
+      } else {
+        if ((await Notification.requestPermission()) !== "granted") {
+          note.textContent = "Notifications are blocked. Allow them in the browser's site settings.";
+          return;
+        }
+        const { key } = await (await fetch("/api/push/key")).json();
+        const bytes = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
+        const created = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: Uint8Array.from(bytes, (c) => c.charCodeAt(0)),
+        });
+        await send("POST", created.toJSON());
+        subscription = created;
+      }
+      label();
+    } catch (error) {
+      note.textContent = "Could not change notifications: " + error.message;
+    }
+  });
+}
+setUpNotifications().catch(() => {});
+
+fetch("/api/me", { cache: "no-store" })
+  .then((response) => response.json())
+  .then((me) => { if (me.user) $("nav-account").textContent = me.user.name.split(" ")[0]; })
+  .catch(() => {});

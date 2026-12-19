@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8f1fd'/%3E%3Cpath d='M4 20c3 0 3-3 6-3s3 3 6 3 3-3 6-3 3 3 6 3' stroke='%231d6fd8' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -23,10 +24,20 @@
         <path d="M6 39c4 0 4-4 9-4s5 4 9 4 5-4 9-4 5 4 9 4" stroke="#1d6fd8" stroke-width="2" fill="none" opacity=".5"/>
       </svg>
       <div>
-        <h1>Flood Alert Hub</h1>
-        <p class="tagline">Flood Sensor &middot; Water Level Monitoring &amp; Alert Hub</p>
+        <h1 id="site-title">Flood Alert Hub</h1>
+        <p class="tagline" id="site-tagline">Flood Sensor &middot; Water Level Monitoring &amp; Alert Hub</p>
       </div>
     </div>
+
+    <nav class="nav" aria-label="Main">
+      <a href="#live">Live</a>
+      <a href="#weather">Weather</a>
+      <a href="#history">History</a>
+      <a href="#safety">Safety</a>
+      <a href="#about">About</a>
+      <button type="button" class="btn btn-outline" data-theme-toggle>Light / dark</button>
+      <a class="btn" href="/account" id="nav-account">Sign in</a>
+    </nav>
 
     <div class="header-status">
       <span class="pill" id="pill-live"><span class="dot"></span><span class="pill-text">Waiting for data</span></span>
@@ -36,6 +47,8 @@
   </header>
 
   <main class="page">
+
+    <p class="stale-note hidden" id="site-announcement" role="status"></p>
 
     {% if missing_web_settings %}
     <div class="setup-box">
@@ -58,9 +71,41 @@
       </div>
     </section>
 
+    <section class="hero">
+      <div>
+        <span class="hero-tag">Live flood monitoring</span>
+        <h2>Know the water is rising <em>before it reaches you</em></h2>
+        <p>An Arduino water sensor, instant alerts, local weather and a safety check-in, in one place.</p>
+        <div class="hero-actions">
+          <a class="btn btn-light" href="#live">See live water level</a>
+          <a class="btn btn-ghost" href="/account">Get alerts for my area</a>
+        </div>
+      </div>
+      <ul class="hero-points">
+        <li><span>💧</span> Senses water</li>
+        <li><span>🚨</span> Sounds the alarm</li>
+        <li><span>🚧</span> Closes the flood gate</li>
+        <li><span>⛅</span> Watches the weather</li>
+      </ul>
+      <svg class="hero-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 30 Q75 0 150 30 T300 30 T450 30 T600 30 T750 30 T900 30 T1050 30 T1200 30 T1350 30 T1500 30 V60 H0 Z"/>
+      </svg>
+    </section>
+
+    <div class="stats">
+      <div class="stat"><span>Water level</span><strong id="stat-level">--</strong><small id="stat-status">--</small></div>
+      <div class="stat"><span>Rise speed</span><strong id="stat-rate">--</strong><small>over the last minute</small></div>
+      <div class="stat"><span>Time to danger</span><strong id="stat-eta">--</strong><small>estimate</small></div>
+      <div class="stat"><span>Alerts today</span><strong id="stat-today">0</strong><small>from history</small></div>
+    </div>
+
     <div class="sound-bar">
       <button type="button" class="btn" id="btn-sound">Turn on alarm sound</button>
       <button type="button" class="btn btn-outline" id="btn-test-sound">Test sound</button>
+      <button type="button" class="btn btn-outline" id="btn-voice">Voice alert</button>
+      <button type="button" class="btn btn-outline" id="btn-share">Share</button>
+      <button type="button" class="btn btn-outline" id="btn-full">Full screen</button>
+      <button type="button" class="btn btn-outline hidden" id="btn-notify">Turn on notifications</button>
       <span class="small-note" id="sound-note">Browsers only allow sound after you click a button, so the sound starts off.</span>
     </div>
 
@@ -76,6 +121,13 @@
       </p>
 
       <div class="card-grid">
+        <article class="card tank-card">
+          <div class="tank" id="tank" role="img" aria-label="Water tank showing the current level">
+            <div class="tank-water" id="tank-water"></div>
+          </div>
+          <p class="muted">Live water tank</p>
+        </article>
+
         <!-- Flood card -->
         <article class="card" id="card-flood">
           <div class="card-head">
@@ -98,6 +150,37 @@
           </dl>
           <p class="card-explain" id="flood-explain">Waiting for the first reading...</p>
         </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Water level trend</h3>
+            <span class="small-note" id="chart-stats">Since you opened this page</span>
+          </div>
+          <svg class="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Water level over time">
+            <line x1="0" x2="300" y1="25" y2="25"></line>
+            <line x1="0" x2="300" y1="50" y2="50"></line>
+            <line x1="0" x2="300" y1="75" y2="75"></line>
+            <polyline id="chart-line" points=""></polyline>
+          </svg>
+          <p class="small-note">0 to 100%, newest on the right (last 120 readings).</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="weather">
+      <div class="section-head">
+        <h2>Weather in your area</h2>
+        <p class="muted" id="weather-place"></p>
+      </div>
+      <p class="card" id="weather-note">Loading weather...</p>
+      <div class="hidden" id="weather-body">
+        <div class="card weather-now">
+          <span class="weather-icon" id="weather-icon"></span>
+          <div><p class="big-number" id="weather-temp"></p><p class="muted" id="weather-words"></p></div>
+          <div class="weather-outlook"><strong class="outlook" id="outlook"></strong><p class="muted" id="outlook-text"></p></div>
+        </div>
+        <div class="forecast" id="forecast"></div>
+        <p class="small-note">Forecast from <a href="https://open-meteo.com">Open-Meteo</a>. The rain outlook is a simple estimate, not an official flood warning.</p>
       </div>
     </section>
 
@@ -171,18 +254,66 @@
       <p class="error-line hidden" id="sys-error"></p>
     </section>
 
+    <section class="section" id="safety">
+      <div class="section-head"><h2>Stay safe</h2></div>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Emergency numbers (Nepal)</h3>
+          <div class="numbers">
+            <a href="tel:100"><strong>100</strong>Police</a>
+            <a href="tel:101"><strong>101</strong>Fire</a>
+            <a href="tel:102"><strong>102</strong>Ambulance</a>
+          </div>
+          <h3>Check in</h3>
+          <p class="muted">Tell the site admin how you are. This does not call emergency services.</p>
+          <input class="search" id="safety-note" maxlength="200" placeholder="Where are you? (optional)">
+          <div class="clear-form">
+            <button type="button" class="btn on" data-safety="safe">I am safe</button>
+            <button type="button" class="btn btn-danger" data-safety="help">I need help</button>
+          </div>
+          <p class="small-note" id="safety-result"></p>
+        </article>
+        <article class="card">
+          <h3>Flood go-bag</h3>
+          <p class="muted" id="gobag-count"></p>
+          <div class="progress"><div id="gobag-bar"></div></div>
+          <div class="checklist" id="gobag">
+            <label><input type="checkbox"> Drinking water and dry food</label>
+            <label><input type="checkbox"> Torch and spare batteries</label>
+            <label><input type="checkbox"> First aid kit and medicines</label>
+            <label><input type="checkbox"> Phone charger or power bank</label>
+            <label><input type="checkbox"> ID and important papers in a waterproof bag</label>
+            <label><input type="checkbox"> Warm clothes and a blanket</label>
+          </div>
+        </article>
+        <article class="card">
+          <h3>What to do</h3>
+          <ol class="steps">
+            <li><strong>Before:</strong> know the nearest high ground and agree where your family will meet.</li>
+            <li><strong>During:</strong> move up, switch off electricity, and never walk or drive through moving water.</li>
+            <li><strong>After:</strong> boil drinking water and stay away from fallen wires and damaged walls.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
     <!-- ===================== F. ABOUT ===================== -->
     <section class="section" id="about">
       <div class="section-head">
         <h2>About this project</h2>
       </div>
       <div class="card about">
-        <p>
+        <p id="site-about">
           Floods can rise faster than people expect, especially at night or when nobody is watching
-          a river, drain or basement. I built this hub to show how a cheap water level sensor, an
+          a river, drain or basement. We built this hub to show how a cheap water level sensor, an
           Arduino UNO and a website can work together to watch the water level all the time and
           warn people quickly.
         </p>
+
+        <h3>Team Deerwalk</h3>
+        <div class="team">
+          <span>Shuprabh S. Bhanddari</span><span>Niraj Bhandari</span><span>Noble Kshetri</span><span>Prabesh Gurung</span>
+        </div>
 
         <h3>How it works</h3>
         <ol class="steps">
@@ -213,7 +344,8 @@
   </main>
 
   <footer class="site-footer">
-    <p>Flood Alert Hub &middot; Grade 9 hackathon project &middot; Arduino UNO + Python + Firebase</p>
+    <p id="site-footer-text">Flood Alert Hub &middot; Grade 9 hackathon project &middot; Arduino UNO + Python + Firebase</p>
+    <p><a href="/admin">Admin</a></p>
   </footer>
 
   <!-- The alarm sound (only plays after you turn it on) -->
@@ -223,6 +355,7 @@
   <script>
     window.FIREBASE_WEB_CONFIG = {{ firebase_web_config | tojson }};
   </script>
+  <script defer src="{{ url_for('static', filename='js/extras.js') }}"></script>
   <script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ An Arduino UNO reads a water level sensor, sounds a buzzer and closes a gate. A 
 
 ## Features
 - Warning above 30%, danger and gate closing at 50%
-- Siren, vibration and browser notifications (closed-page notifications need `https://`)
+- Siren, vibration and browser notifications (lock screen notifications need `https://`; on iPhone, add the site to the Home Screen first)
 - Water level on the home page: tank, trend, rise speed and alert history
 - Weather forecast for each user's town, and an "I am safe / I need help" check-in
 - PIN-protected admin panel: alerts, announcements, users, gate control, test alarm
@@ -24,7 +24,7 @@ An Arduino UNO reads a water level sensor, sounds a buzzer and closes a gate. A 
 ## Project structure
 | Path | What is in it |
 |---|---|
-| `src/` | `app.py` (web), `hakathon.py` (sensor reader), `classify.py`, `db.py` and `static/` |
+| `src/` | `app.py` (web), `hakathon.py` (sensor reader), `web_only.py` (online copy), `classify.py`, `db.py` and `static/` |
 | `hardware/` | Firmware, bill of materials and wiring diagram |
 | `docs/` | Architecture, AI usage, sprint log and screenshots |
 | `tests/` | Automated tests (no hardware or Firebase needed) |
@@ -70,6 +70,9 @@ WEB_AUTH_DOMAIN=your-project-id.firebaseapp.com
 WEB_PROJECT_ID=your-project-id
 WEB_APP_ID=
 ```
+
+## Online copy (Fly.io)
+`Dockerfile` and `fly.toml` run the website only. The laptop with the Arduino still runs `python src/hakathon.py`; both use the same Firebase project. Set `FIREBASE_KEY_JSON`, `FIREBASE_DATABASE_URL`, `CLEAR_ALERTS_PIN` and the `WEB_` values as Fly secrets, then run `fly deploy`.
 
 ## Tests and simulator
 ```powershell

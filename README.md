@@ -19,6 +19,9 @@ Tech Devices used in this Project:
 3.Servo Motor
 4.Water Level Sensor 
 5.Buzzer
+6.Jumper Wires
+7.Breadboard
+8.USB cable
 
 Hardware: All components listed above, jumper wires, a breadboard, and a USB cable to connect the Arduino Uno to your computer.
 Software:

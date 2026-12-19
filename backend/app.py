@@ -1,19 +1,3 @@
-"""
-app.py  -  the website part (Flask)
-====================================
-
-This file only serves the dashboard and two small API routes.
-The live sensor data does NOT go through here: the browser reads it
-straight from Firebase using live listeners.
-
-Routes:
-  GET  /                   -> the dashboard (templates/index.html)
-  GET  /api/status         -> backend status as JSON (used by the System Status card)
-  POST /api/alerts/clear   -> clears the alert history (needs the PIN from .env)
-
-Start the whole project with:   python hakathon.py
-(Running "python app.py" also works - it just starts hakathon.py for you.)
-"""
 
 import hmac
 import threading

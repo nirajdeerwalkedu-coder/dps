@@ -11,7 +11,7 @@ Problem: Late flood warnings leave communities little time to protect homes, roa
 Solution: Real-time water-level sensing paired with local alarms, a servo-actuated barrier, and a live browser dashboard for earlier warnings.
 Stack
 
-Layer	Components
+Project: 
 
 Hardware:	
 Arduino Uno, Water Level Sensor, LED, Buzzer, Servo Motor, Breadboard, Jumper Wires, USB Cable
@@ -24,7 +24,6 @@ Sensor corrosion: Exposed water-level traces oxidize quickly under continuous su
 
 Power & link fragility: USB tethering to a laptop fails during grid outages or flooded access; field deployment requires battery backup and telemetry beyond a local browser.
 
-Barrier reliability: A servo cannot hold back moving floodwater and can jam on debris.
 
 Working Principle:
 

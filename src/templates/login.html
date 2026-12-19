@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>{% include "_head.html" %}<title>Sign in | Flood Alert</title></head>
+<body class="auth">
+  <aside class="auth-side">
+    <span class="brand-drop big">💧</span>
+    <h1>Stay one step ahead of the water</h1>
+    <p>Loud alarms, local weather and a quick way to say you are safe.</p>
+  </aside>
+  <main class="auth-main">
+    <p class="stale-note hidden" id="message" role="status"></p>
+    <form class="admin-form" id="login-form">
+      <h2>Welcome back</h2>
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn">Sign in</button>
+      <p>New here? <a href="#" data-swap>Create an account</a></p>
+    </form>
+    <form class="admin-form hidden" id="signup-form">
+      <h2>Create your account</h2>
+      <label>Full name <input name="name" maxlength="60" autocomplete="name" required></label>
+      <label>Username <input name="username" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" required></label>
+      <label>Password (8 or more characters) <input name="password" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></label>
+      <label>Email <input name="email" type="email" maxlength="100" autocomplete="email" required></label>
+      <label>Town or city <input name="area" maxlength="80" placeholder="Kathmandu" required></label>
+      <p class="small-note">Your details are saved and visible to the site admin. Your password is stored only as a hash. Your town is sent to the Open-Meteo weather service without your name.</p>
+      <button type="submit" class="btn">Create account</button>
+      <p>Already have one? <a href="#" data-swap>Sign in</a></p>
+    </form>
+    <p class="small-note"><a href="/admin/login">Admin sign in</a></p>
+  </main>
+  <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

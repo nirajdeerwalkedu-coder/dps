@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" font-family="Arial, sans-serif" font-size="14">
+<rect width="640" height="380" fill="#fff"/>
+<rect x="30" y="40" width="180" height="300" rx="12" fill="#0f766e"/>
+<text x="120" y="195" fill="#fff" font-size="20" text-anchor="middle">Arduino UNO</text>
+<line x1="210" y1="77" x2="400" y2="77" stroke="#1d6fd8" stroke-width="3"/>
+<text x="305" y="69" text-anchor="middle" fill="#1e293b">A0 (S), 5V, GND</text>
+<rect x="400" y="55" width="210" height="44" rx="8" fill="#e8f1fd" stroke="#1d6fd8"/>
+<text x="505" y="82" text-anchor="middle" fill="#1e293b">Water level sensor</text>
+<line x1="210" y1="139" x2="400" y2="139" stroke="#1d6fd8" stroke-width="3"/>
+<text x="305" y="131" text-anchor="middle" fill="#1e293b">D8</text>
+<rect x="400" y="117" width="210" height="44" rx="8" fill="#e8f1fd" stroke="#1d6fd8"/>
+<text x="505" y="144" text-anchor="middle" fill="#1e293b">Buzzer</text>
+<line x1="210" y1="201" x2="400" y2="201" stroke="#1d6fd8" stroke-width="3"/>
+<text x="305" y="193" text-anchor="middle" fill="#1e293b">D9</text>
+<rect x="400" y="179" width="210" height="44" rx="8" fill="#e8f1fd" stroke="#1d6fd8"/>
+<text x="505" y="206" text-anchor="middle" fill="#1e293b">Servo motor (gate)</text>
+<line x1="210" y1="263" x2="400" y2="263" stroke="#1d6fd8" stroke-width="3"/>
+<text x="305" y="255" text-anchor="middle" fill="#1e293b">D5</text>
+<rect x="400" y="241" width="210" height="44" rx="8" fill="#e8f1fd" stroke="#1d6fd8"/>
+<text x="505" y="268" text-anchor="middle" fill="#1e293b">Green LED</text>
+<line x1="210" y1="325" x2="400" y2="325" stroke="#1d6fd8" stroke-width="3"/>
+<text x="305" y="317" text-anchor="middle" fill="#1e293b">D7</text>
+<rect x="400" y="303" width="210" height="44" rx="8" fill="#e8f1fd" stroke="#1d6fd8"/>
+<text x="505" y="330" text-anchor="middle" fill="#1e293b">Red LED</text>
+<text x="320" y="368" text-anchor="middle" fill="#64748b" font-size="12">USB to the laptop. LEDs need a series resistor.</text></svg>

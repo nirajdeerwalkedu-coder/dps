@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64">
+  <rect width="64" height="64" rx="14" fill="#1d6fd8"/>
+  <path d="M32 10c-7 10-11 16-11 22a11 11 0 0 0 22 0c0-6-4-12-11-22z" fill="#fff"/>
+  <path d="M10 50c5 0 5-4 11-4s6 4 11 4 6-4 11-4 6 4 11 4" stroke="#a5f3fc" stroke-width="3" fill="none"/>
+  <text x="78" y="42" font-family="Arial, sans-serif" font-size="30" font-weight="bold" fill="#1d6fd8">Flood Alert</text>
+</svg>

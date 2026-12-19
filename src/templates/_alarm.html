@@ -1,0 +1,12 @@
+<div class="alarm hidden" id="alarm" role="alertdialog" aria-live="assertive">
+  <div class="alarm-box">
+    <span class="alarm-icon">🚨</span>
+    <h2 id="alarm-title">Water is rising</h2>
+    <p id="alarm-text"></p>
+    <a class="btn btn-light" href="tel:100">Call police 100</a>
+    <button type="button" class="btn btn-ghost" id="btn-stop-alarm">Stop alarm</button>
+  </div>
+</div>
+<audio id="alarm-sound" src="{{ url_for('static', filename='sounds/alert.wav') }}" preload="auto" loop></audio>
+<script>window.FIREBASE_WEB_CONFIG = {{ firebase_web_config | tojson }};</script>
+<script type="module" src="{{ url_for('static', filename='js/user.js') }}"></script>

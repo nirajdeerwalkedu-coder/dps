@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>{% include "_head.html" %}<title>Admin sign in</title></head>
+<body class="admin-auth">
+  <form class="card admin-form login-card" id="login-form">
+    <span class="brand-drop big">🛡️</span>
+    <h2>Control centre</h2>
+    <p class="muted">Administrators only.</p>
+    <label>Admin PIN <input type="password" id="pin" autocomplete="current-password" required></label>
+    <button type="submit" class="btn">Unlock</button>
+    <p class="error-line hidden" id="message" role="status"></p>
+    <a href="/login">Back to user sign in</a>
+  </form>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: document.getElementById("pin").value }) });
+      const result = await response.json();
+      if (result.ok) return location.assign("/admin");
+      const message = document.getElementById("message");
+      message.textContent = result.error;
+      message.classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>

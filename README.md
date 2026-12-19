@@ -24,9 +24,9 @@ An Arduino UNO reads a water level sensor, sounds a buzzer and closes a gate. A 
 ## Project structure
 | Path | What is in it |
 |---|---|
-| `src/` | Python server, web pages (`templates/`) and assets (`static/`) |
+| `src/` | `app.py` (web), `hakathon.py` (sensor reader), `classify.py`, `db.py` and `static/` |
 | `hardware/` | Firmware, bill of materials and wiring diagram |
-| `docs/` | Architecture, AI usage, sprint log, brief and screenshots |
+| `docs/` | Architecture, AI usage, sprint log and screenshots |
 | `tests/` | Automated tests (no hardware or Firebase needed) |
 | `tools/` | Sensor simulator |
 
@@ -39,14 +39,37 @@ cd Deerwalk
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env   # then fill it in
+mkdir secrets
+notepad .env   # paste the settings below
 ```
 
-1. Publish `database.rules.json` in Firebase Console > Realtime Database > Rules.
+1. Publish `src/database.rules.json` in Firebase Console > Realtime Database > Rules.
 2. Save your service account key as `secrets/serviceAccountKey.json`. Never commit it.
 3. Set `CLEAR_ALERTS_PIN` (the admin PIN) in `.env` to at least 8 characters.
-4. Upload `hardware/firmware/flood_sensor/flood_sensor.ino` with the Arduino IDE, then close the Serial Monitor.
+4. Upload `hardware/firmware/flood_alert.ino` with the Arduino IDE (let it create the sketch folder), then close the Serial Monitor.
 5. Run `python src/hakathon.py` and open http://127.0.0.1:5000. Admin: `/admin`.
+
+### Settings (`.env`)
+Never commit this file.
+```ini
+FIREBASE_CREDENTIALS_PATH=secrets/serviceAccountKey.json
+FIREBASE_DATABASE_URL=https://your-project-id-default-rtdb.firebaseio.com
+SERIAL_PORT=AUTO
+SERIAL_BAUD_RATE=9600
+CLEAR_ALERTS_PIN=change-me
+WATER_RAW_DRY=0
+WATER_RAW_FULL=600
+FLOOD_WARNING_PERCENT=30
+FLOOD_DANGER_PERCENT=70
+FLOOD_HYSTERESIS_PERCENT=5
+CONFIRM_READINGS=3
+RESET_AFTER_NORMAL_READINGS=5
+FLASK_PORT=5000
+WEB_API_KEY=
+WEB_AUTH_DOMAIN=your-project-id.firebaseapp.com
+WEB_PROJECT_ID=your-project-id
+WEB_APP_ID=
+```
 
 ## Tests and simulator
 ```powershell

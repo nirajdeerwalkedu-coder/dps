@@ -17,7 +17,7 @@ from functools import wraps
 
 from flask import Response, jsonify, redirect, render_template, request, session
 
-import firebase_config as config
+import db as config
 import notify
 from accounts import public_profile
 

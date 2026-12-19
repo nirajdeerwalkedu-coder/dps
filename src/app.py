@@ -16,7 +16,7 @@ from datetime import timedelta
 
 from flask import Flask, redirect, render_template, request, session
 
-import firebase_config as config
+import db as config
 from accounts import register_accounts
 from admin import register_admin
 from notify import register_push
@@ -41,7 +41,7 @@ def create_app(monitor_state, state_lock=None):
     # PROJECT_FOLDER is the folder above src/
     app = Flask(
         __name__,
-        template_folder=str(config.PROJECT_FOLDER / "src" / "templates"),
+        template_folder=str(config.PROJECT_FOLDER / "src" / "static"),
         static_folder=str(config.PROJECT_FOLDER / "src" / "static"),
     )
     app.secret_key = secret_key()

@@ -12,7 +12,7 @@ import time
 from flask import jsonify, render_template, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
-import firebase_config as config
+import db as config
 import weather
 
 USERNAME_RULE = re.compile(r"[a-z0-9_]{3,20}")

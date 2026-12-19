@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import firebase_config as config  # noqa: E402
+import db as config  # noqa: E402
 import hakathon  # noqa: E402
 import weather  # noqa: E402
 from app import create_app  # noqa: E402

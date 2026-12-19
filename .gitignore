@@ -1,7 +1,6 @@
 # Secrets - never commit these
 .env
 secrets/*
-!secrets/README.txt
 *serviceAccount*.json
 *-firebase-adminsdk-*.json
 

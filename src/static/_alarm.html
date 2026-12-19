@@ -7,6 +7,6 @@
     <button type="button" class="btn btn-ghost" id="btn-stop-alarm">Stop alarm</button>
   </div>
 </div>
-<audio id="alarm-sound" src="{{ url_for('static', filename='sounds/alert.wav') }}" preload="auto" loop></audio>
+<audio id="alarm-sound" src="{{ url_for('static', filename='alert.wav') }}" preload="auto" loop></audio>
 <script>window.FIREBASE_WEB_CONFIG = {{ firebase_web_config | tojson }};</script>
-<script type="module" src="{{ url_for('static', filename='js/user.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='user.js') }}"></script>

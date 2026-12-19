@@ -20,7 +20,7 @@ from flask import jsonify, request, send_from_directory
 from py_vapid import Vapid02
 from pywebpush import WebPushException, webpush
 
-import firebase_config as config
+import db as config
 
 # Our signing key is made on first use. secrets/ is never uploaded to git.
 KEY_FILE = config.PROJECT_FOLDER / "secrets" / "vapid_private.pem"
@@ -89,7 +89,7 @@ def register_push(app):
     @app.route("/sw.js")
     def service_worker():
         # served from the top level so it covers the whole website
-        return send_from_directory(app.static_folder, "js/sw.js", max_age=0)
+        return send_from_directory(app.static_folder, "sw.js", max_age=0)
 
     @app.route("/api/push/key")
     def push_key():

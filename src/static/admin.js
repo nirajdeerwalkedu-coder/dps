@@ -8,20 +8,22 @@ function say(text) {
 
 // Returns the server's answer, or null after showing what went wrong
 async function call(url, method = "GET", body) {
+  let response;
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       method,
       cache: "no-store",
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
     });
-    const result = await response.json();
-    if (result.ok) return result;
-    if (response.status === 401) location.assign("/admin/login");
-    say(result.error);
   } catch (error) {
-    say("Could not reach the Python server. Is hakathon.py running?");
+    say("The website is not running right now. Start it, then reload this page.");
+    return null;
   }
+  if (response.status === 401) location.assign("/admin/login");
+  const result = await response.json().catch(() => null);
+  if (result && result.ok) return result;
+  say((result && result.error) || "That did not work (error " + response.status + "). Reload the page and try again.");
   return null;
 }
 

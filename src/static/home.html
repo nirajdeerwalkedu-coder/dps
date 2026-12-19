@@ -7,11 +7,9 @@
     <p class="stale-note hidden" id="site-announcement" role="status"></p>
 
     <section class="status-hero" id="status-hero" data-state="unknown">
-      <span class="status-emoji" id="status-emoji">⏳</span>
       <h1 id="status-title">Checking the water...</h1>
       <p id="status-text"></p>
       <p class="hidden" id="site-tagline"></p>
-      <a class="btn btn-light" href="/monitor">Open flood monitor</a>
     </section>
 
     <section class="card section protect">
@@ -23,6 +21,39 @@
         <button type="button" class="btn" id="btn-protect">Turn on alarm</button>
         <button type="button" class="btn btn-outline" id="btn-test-sound">Test sound</button>
       </div>
+    </section>
+
+    <section class="section" id="monitor">
+      <div class="section-head"><h2>Water level</h2><p class="muted">Last update: <span id="last-update">no data yet</span></p></div>
+      <p class="stale-note hidden" id="stale-note">The sensor is offline. These are the last values received, not the level right now.</p>
+      <div class="card-grid">
+        <article class="card tank-card">
+          <div class="tank" id="tank" role="img" aria-label="Water tank showing the current level"><div class="tank-water" id="tank-water"></div></div>
+          <p class="muted">Water tank</p>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Right now</h3><span class="badge" id="flood-badge">--</span></div>
+          <p class="big-number"><span id="water-level">--</span><small>%</small></p>
+          <dl class="details">
+            <div><dt>Rise speed</dt><dd id="stat-rate">--</dd></div>
+            <div><dt>Warning above</dt><dd id="flood-warn-line">30%</dd></div>
+            <div><dt>Danger at</dt><dd id="flood-danger-line">--</dd></div>
+          </dl>
+          <p class="card-explain">Time to danger: <strong id="stat-eta">--</strong> (estimate)</p>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Trend</h3><span class="small-note" id="chart-stats"></span></div>
+          <svg class="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Water level over time">
+            <line x1="0" x2="300" y1="25" y2="25"></line><line x1="0" x2="300" y1="50" y2="50"></line><line x1="0" x2="300" y1="75" y2="75"></line>
+            <polyline id="chart-line" points=""></polyline>
+          </svg>
+          <p class="small-note">Since you opened this page.</p>
+        </article>
+      </div>
+      <section class="section">
+        <div class="section-head"><h2>Alert history</h2></div>
+        <div class="card table-wrap"><table class="history-table"><thead><tr><th align="left">Time</th><th align="left">Level</th><th align="left">What happened</th></tr></thead><tbody id="history-body"></tbody></table></div>
+      </section>
     </section>
 
     <section class="section">

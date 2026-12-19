@@ -17,7 +17,7 @@ An Arduino UNO reads a water level sensor, sounds a buzzer and closes a gate. A 
 ## Features
 - Warning above 30%, danger and gate closing at 50%
 - Siren, vibration and browser notifications (closed-page notifications need `https://`)
-- Flood monitor with water tank, trend, rise speed and alert history
+- Water level on the home page: tank, trend, rise speed and alert history
 - Weather forecast for each user's town, and an "I am safe / I need help" check-in
 - PIN-protected admin panel: alerts, announcements, users, gate control, test alarm
 

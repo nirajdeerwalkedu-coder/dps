@@ -3,7 +3,6 @@ app.py  -  the website (Flask)
 
   /login          users sign in or create an account (compulsory)
   /               home: am I safe, alarm setup, weather, check-in
-  /monitor        the flood monitor: tank, chart and alert history
   /admin/login    separate sign-in for the admin
   /admin          the admin panel (see admin.py)
 
@@ -21,7 +20,7 @@ from accounts import register_accounts
 from admin import register_admin
 from notify import register_push
 
-USER_PAGES = ("/", "/monitor", "/account")
+USER_PAGES = ("/", "/account")
 
 
 def secret_key():
@@ -62,10 +61,6 @@ def create_app(monitor_state, state_lock=None):
     @app.route("/")
     def home():
         return render_template("home.html", firebase_web_config=config.WEB_FIREBASE_CONFIG)
-
-    @app.route("/monitor")
-    def monitor():
-        return render_template("monitor.html", firebase_web_config=config.WEB_FIREBASE_CONFIG)
 
     register_admin(app, monitor_state, state_lock)
     register_accounts(app)

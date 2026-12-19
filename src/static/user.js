@@ -1,4 +1,4 @@
-/* User pages (home and flood monitor). Live data comes from Firebase. */
+/* Home page. Live data comes from Firebase. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getDatabase, ref, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
@@ -45,7 +45,7 @@ function show() {
   }
 }
 
-// ---------- trend, rise speed, time to danger (monitor page) ----------
+// ---------- trend, rise speed, time to danger  ----------
 const trend = [];
 function track() {
   if (!$("chart-line") || !reading || Date.now() - reading.last_updated_ms > OLD_AFTER_MS) return;
@@ -58,7 +58,7 @@ function track() {
 
   const past = trend.find(([time]) => reading.last_updated_ms - time <= 60000);
   const seconds = (reading.last_updated_ms - past[0]) / 1000;
-  if (seconds < 5) return;
+  if (seconds < 20) return;   // too soon to give a sensible speed
   const perMinute = ((level - past[1]) / seconds) * 60;
   set("stat-rate", (perMinute > 0 ? "+" : "") + perMinute.toFixed(0) + "%/min");
   set("stat-eta", level >= dangerLine ? "reached" : perMinute > 1
@@ -127,7 +127,7 @@ if ($("history-body")) {
     snapshot.forEach((child) => { rows.unshift(child.val()); });
     const body = $("history-body");
     body.innerHTML = "";
-    if (!rows.length) body.insertRow().insertCell().textContent = "No alerts yet. That is good news!";
+    if (!rows.length) body.insertRow().append(Object.assign(document.createElement("td"), { colSpan: 3, textContent: "No alerts yet." }));
     for (const alert of rows) {
       const row = body.insertRow();
       for (const value of [alert.timestamp, alert.severity, alert.message]) row.insertCell().textContent = value || "";

@@ -41,10 +41,10 @@ def client(monkeypatch):
 
 
 def test_login_is_compulsory(client):
-    for page in ("/", "/monitor", "/account"):
+    for page in ("/", "/account"):
         assert client.get(page).headers["Location"] == "/login"
     assert client.post("/api/signup", json=USER).status_code == 200
-    assert client.get("/monitor").status_code == 200
+    assert client.get("/").status_code == 200
 
 
 def test_admin_needs_the_pin(client):

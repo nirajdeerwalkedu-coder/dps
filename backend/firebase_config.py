@@ -1,13 +1,3 @@
-"""
-firebase_config.py
-------------------
-Everything about settings and Firebase lives in this file.
-
-- Settings are read from the .env file in the main project folder
-  (copy .env.example to .env and fill it in).
-- The Firebase service account JSON is a SECRET key. It is only used
-  here, on the Python server. It is never sent to the website.
-"""
 
 import os
 from pathlib import Path

@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "sensor_data": {
+      ".read": true,
+      ".write": false
+    },
+    "active_alerts": {
+      ".read": true,
+      ".write": false
+    },
+    "alerts": {
+      ".read": true,
+      ".write": false
+    },
+    "system_status": {
+      ".read": true,
+      ".write": false
+    }
+  }
+}

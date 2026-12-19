@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flood Alert Hub | Flood Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8f1fd'/%3E%3Cpath d='M4 20c3 0 3-3 6-3s3 3 6 3 3-3 6-3 3 3 6 3' stroke='%231d6fd8' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+
+  <!-- ===================== A. HEADER ===================== -->
+  <header class="site-header">
+    <div class="brand">
+      <!-- Logo: a water drop above waves -->
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="10" fill="#e8f1fd"/>
+        <path d="M24 7c-5 7-8 11-8 15a8 8 0 0 0 16 0c0-4-3-8-8-15z" fill="#1d6fd8"/>
+        <path d="M6 32c4 0 4-4 9-4s5 4 9 4 5-4 9-4 5 4 9 4" stroke="#1d6fd8" stroke-width="3" fill="none"/>
+        <path d="M6 39c4 0 4-4 9-4s5 4 9 4 5-4 9-4 5 4 9 4" stroke="#1d6fd8" stroke-width="2" fill="none" opacity=".5"/>
+      </svg>
+      <div>
+        <h1>Flood Alert Hub</h1>
+        <p class="tagline">Flood Sensor &middot; Water Level Monitoring &amp; Alert Hub</p>
+      </div>
+    </div>
+
+    <div class="header-status">
+      <span class="pill" id="pill-live"><span class="dot"></span><span class="pill-text">Waiting for data</span></span>
+      <span class="pill" id="pill-arduino"><span class="dot"></span><span class="pill-text">Arduino: checking</span></span>
+      <span class="pill" id="pill-firebase"><span class="dot"></span><span class="pill-text">Firebase: connecting</span></span>
+    </div>
+  </header>
+
+  <main class="page">
+
+    {% if missing_web_settings %}
+    <div class="setup-box">
+      <strong>Setup needed:</strong> these website settings are empty in your <code>.env</code> file:
+      <code>{{ missing_web_settings | join(', ') }}</code>.
+      The dashboard can't connect to Firebase until you fill them in (see README, Part 4).
+    </div>
+    {% endif %}
+
+    <!-- ===================== C. ALERT SYSTEM ===================== -->
+    <section id="alert-banner" class="alert-banner hidden" role="alert" aria-live="assertive">
+      <div class="alert-banner-top">
+        <span class="alert-icon" aria-hidden="true">!</span>
+        <h2 id="alert-title">Flood alert</h2>
+      </div>
+      <div id="alert-list"></div>
+      <div class="alert-actions">
+        <button type="button" class="btn btn-light" id="btn-dismiss">Hide this message</button>
+        <span class="small-note">It will show again if a new alert comes in.</span>
+      </div>
+    </section>
+
+    <div class="sound-bar">
+      <button type="button" class="btn" id="btn-sound">Turn on alarm sound</button>
+      <button type="button" class="btn btn-outline" id="btn-test-sound">Test sound</button>
+      <span class="small-note" id="sound-note">Browsers only allow sound after you click a button, so the sound starts off.</span>
+    </div>
+
+    <!-- ===================== B. LIVE MONITORING ===================== -->
+    <section class="section" id="live">
+      <div class="section-head">
+        <h2>Live monitoring</h2>
+        <p class="muted">Last update: <span id="last-update">no data yet</span> <span id="last-update-age"></span></p>
+      </div>
+
+      <p class="stale-note hidden" id="stale-note">
+        These numbers are old. No new reading has come from the Arduino, so the values below are the last real ones received.
+      </p>
+
+      <div class="card-grid">
+        <!-- Flood card -->
+        <article class="card" id="card-flood">
+          <div class="card-head">
+            <h3>Flood monitor</h3>
+            <span class="badge" id="flood-badge">--</span>
+          </div>
+          <p class="big-number"><span id="water-level">--</span><small>%</small></p>
+          <p class="muted">Water level (percent of sensor covered)</p>
+
+          <div class="meter" aria-label="Water level">
+            <div class="meter-fill" id="water-fill"></div>
+            <div class="meter-mark warn hidden" id="water-mark-warn"><span></span></div>
+            <div class="meter-mark danger hidden" id="water-mark-danger"><span></span></div>
+          </div>
+
+          <dl class="details">
+            <div><dt>Raw sensor value</dt><dd id="water-raw">--</dd></div>
+            <div><dt>Warning line</dt><dd id="flood-warn-line">--</dd></div>
+            <div><dt>Danger line</dt><dd id="flood-danger-line">--</dd></div>
+          </dl>
+          <p class="card-explain" id="flood-explain">Waiting for the first reading...</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== D. ALERT HISTORY ===================== -->
+    <section class="section" id="history">
+      <div class="section-head">
+        <h2>Alert history</h2>
+        <div class="filters" role="group" aria-label="Filter alerts">
+          <button type="button" class="filter-btn active" data-filter="ALL">All <span id="count-all">0</span></button>
+          <button type="button" class="filter-btn" data-filter="WARNING">Warning <span id="count-warning">0</span></button>
+          <button type="button" class="filter-btn" data-filter="DANGER">Danger <span id="count-danger">0</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date &amp; time</th>
+                <th>Severity</th>
+                <th>What happened</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr><td colspan="3" class="muted">Loading alert history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="clear-area">
+          <button type="button" class="btn btn-outline btn-danger-text" id="btn-clear-open">Clear alert history</button>
+          <form class="clear-form hidden" id="clear-form">
+            <label for="clear-pin">Admin PIN</label>
+            <input type="password" id="clear-pin" autocomplete="off" required>
+            <button type="submit" class="btn btn-danger">Delete all alerts</button>
+            <button type="button" class="btn btn-outline" id="btn-clear-cancel">Cancel</button>
+          </form>
+          <p class="small-note" id="clear-message"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== E. SYSTEM STATUS ===================== -->
+    <section class="section" id="system">
+      <div class="section-head">
+        <h2>System status</h2>
+      </div>
+      <div class="status-grid">
+        <div class="status-item">
+          <span class="status-label">Arduino</span>
+          <span class="status-value" id="sys-arduino">--</span>
+          <span class="small-note" id="sys-arduino-extra"></span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Firebase</span>
+          <span class="status-value" id="sys-firebase">--</span>
+          <span class="small-note" id="sys-firebase-extra"></span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Python backend</span>
+          <span class="status-value" id="sys-backend">--</span>
+          <span class="small-note" id="sys-backend-extra"></span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Last data received</span>
+          <span class="status-value" id="sys-last-data">--</span>
+          <span class="small-note" id="sys-last-data-extra"></span>
+        </div>
+      </div>
+      <p class="error-line hidden" id="sys-error"></p>
+    </section>
+
+    <!-- ===================== F. ABOUT ===================== -->
+    <section class="section" id="about">
+      <div class="section-head">
+        <h2>About this project</h2>
+      </div>
+      <div class="card about">
+        <p>
+          Floods can rise faster than people expect, especially at night or when nobody is watching
+          a river, drain or basement. I built this hub to show how a cheap water level sensor, an
+          Arduino UNO and a website can work together to watch the water level all the time and
+          warn people quickly.
+        </p>
+
+        <h3>How it works</h3>
+        <ol class="steps">
+          <li><strong>Sensor.</strong> A water level sensor measures how much water is touching it.</li>
+          <li><strong>Arduino UNO.</strong> Reads the sensor and sends the water value to the laptop over USB.</li>
+          <li><strong>Python backend</strong> (<code>hakathon.py</code>). Reads the USB data, checks it, works out NORMAL / WARNING / DANGER, adds the real date and time, uploads it to Firebase and creates an alert only when the flood level gets worse, so there are no duplicate alerts.</li>
+          <li><strong>Firebase Realtime Database.</strong> Stores the latest reading, the active alert and the full alert history.</li>
+          <li><strong>This website.</strong> Listens to Firebase and updates by itself the moment something changes. No refresh needed.</li>
+        </ol>
+
+        <h3>How the levels are decided</h3>
+        <p><span class="badge normal">NORMAL</span> water below the warning line</p>
+        <p><span class="badge warning">WARNING</span> water at or above the warning line</p>
+        <p><span class="badge danger">DANGER</span> water at or above the danger line</p>
+        <p>
+          To avoid false alarms, a new level has to stay for about a second before it counts, the
+          water has to drop clearly below a line before the level goes down, and an alert only
+          resets after the readings are safe again.
+        </p>
+
+        <p class="disclaimer">
+          <strong>Important:</strong> this is a school prototype that measures water at one spot.
+          It is not a certified flood warning system. In a real emergency, follow official warnings
+          from your local disaster management authority.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Flood Alert Hub &middot; Grade 9 hackathon project &middot; Arduino UNO + Python + Firebase</p>
+  </footer>
+
+  <!-- The alarm sound (only plays after you turn it on) -->
+  <audio id="alarm-sound" src="{{ url_for('static', filename='sounds/alert.wav') }}" preload="auto"></audio>
+
+  <!-- Public Firebase web settings (from .env). No secret keys here. -->
+  <script>
+    window.FIREBASE_WEB_CONFIG = {{ firebase_web_config | tojson }};
+  </script>
+  <script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

@@ -84,3 +84,14 @@ python tools/simulate_sensor.py
 - Exposed sensor strips corrode in water. Dry the sensor after use.
 - The laptop must stay on, with power and internet.
 - Pages use plain `http` on the local network, so do not reuse important passwords.
+
+## Gate control and alert wording (how it works now)
+
+The website on Fly.io and the Arduino on your laptop are different computers, so the admin
+buttons (Close gate / Open gate / Automatic) leave a command in Firebase at `commands/gate`.
+`python src/hakathon.py` on the laptop reads it within a second and sends it to the Arduino.
+Commands older than 15 seconds are ignored, and the admin page says so if the laptop program
+is not running or the Arduino is not plugged in.
+
+Alarm wording: "Danger ahead, keep to high ground." when there is a flood risk, and "Normal."
+when the water level is 0%. The admin "Send test alert" uses the current water level.

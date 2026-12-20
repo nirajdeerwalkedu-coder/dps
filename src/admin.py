@@ -28,6 +28,11 @@ CONTENT_FIELDS = {"title": 60, "tagline": 120, "announcement": 300}
 # What the Arduino sketch understands: close the gate, open it, or go back to automatic
 GATE_COMMANDS = {"close": "C", "open": "O", "auto": "A"}
 
+# The website (Fly.io) and the Arduino (your laptop) are different computers, so the
+# gate command is passed through Firebase. hakathon.py on the laptop picks it up.
+GATE_COMMAND_PATH = "commands/gate"
+LAPTOP_ONLINE_WITHIN_MS = 30000   # the laptop program is "running" if it checked in this recently
+
 MAX_WRONG_PINS = 5
 LOCK_SECONDS = 300
 failed_logins = {}   # visitor address -> (wrong tries, time of the last one)
@@ -141,18 +146,27 @@ def register_admin(app, monitor_state, state_lock):
         config.db_ref("active_alerts").delete()
         return jsonify(ok=True)
 
+    def laptop_state():
+        """Read what the laptop program reported to Firebase (works from any server)."""
+        status = config.db_ref("system_status").get() or {}
+        seen = status.get("backend_last_seen_ms") or 0
+        online = bool(status.get("backend_running")) and (time.time() * 1000 - seen) < LAPTOP_ONLINE_WITHIN_MS
+        return status, online, online and bool(status.get("arduino_connected"))
+
     @app.route("/api/admin/status")
     @admin_only
     def admin_status():
+        status, laptop_online, connected = laptop_state()
+        reading = config.db_ref("sensor_data/latest").get() or {}
         with state_lock:
-            reading = monitor_state.get("last_reading") or {}
-            connected = bool(monitor_state.get("arduino_connected"))
-            firebase_ok = bool(monitor_state.get("firebase_ok"))
             last_error = monitor_state.get("last_error")
-        return jsonify(ok=True, connected=connected, firebase_ok=firebase_ok, last_error=last_error,
+        last_gate = status.get("last_gate_command") or {}
+        return jsonify(ok=True, connected=connected, backend_online=laptop_online,
+                       firebase_ok=True, last_error=last_error,
                        water_level=reading.get("water_level"),
                        flood_status=reading.get("flood_status"),
-                       updated=reading.get("last_updated"))
+                       updated=reading.get("last_updated"),
+                       gate_action=last_gate.get("action"), gate_time=last_gate.get("time"))
 
     @app.route("/api/admin/gate", methods=["POST"])
     @admin_only
@@ -160,25 +174,32 @@ def register_admin(app, monitor_state, state_lock):
         action = (request.get_json(silent=True) or {}).get("action")
         if action not in GATE_COMMANDS:
             return fail("Unknown gate command.", 400)
-        with state_lock:
-            if not monitor_state.get("arduino_connected"):
-                return fail("The Arduino is not connected.", 409)
-            # hakathon.py sends it to the Arduino on its next loop
-            monitor_state["pending_command"] = GATE_COMMANDS[action]
+        _, laptop_online, connected = laptop_state()
+        if not laptop_online:
+            return fail("The laptop program is not running. Start it with: python src/hakathon.py", 409)
+        if not connected:
+            return fail("The Arduino is not connected to the laptop. Check the USB cable.", 409)
+        # hakathon.py (on the laptop) reads this within a second and sends it to the Arduino
+        config.db_ref(GATE_COMMAND_PATH).set({
+            "action": action,
+            "command": GATE_COMMANDS[action],
+            "timestamp_ms": int(time.time() * 1000),
+        })
         return jsonify(ok=True)
 
     @app.route("/api/admin/test-alert", methods=["POST"])
     @admin_only
     def admin_start_test_alert():
         # Only the live banner: a drill never goes into the alert history
+        title, body, severity = notify.current_message()
         config.db_ref("active_alerts/test").set({
             "test": True,
-            "severity": "DANGER",
-            "message": "This is only a test of the alarm. There is no real flooding.",
+            "severity": severity,
+            "message": body,
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             "timestamp_ms": int(time.time() * 1000),
         })
-        notify.send("TEST: not a real flood", "This is only a test of the alarm.")
+        notify.send(title, body)
         return jsonify(ok=True)
 
     @app.route("/api/admin/test-alert", methods=["DELETE"])

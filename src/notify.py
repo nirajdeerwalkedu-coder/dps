@@ -97,6 +97,27 @@ def _send_all(title, message, only=None):
             print(f"[notify] WARN    One notification failed: {error}", flush=True)
 
 
+DANGER_TEXT = "Danger ahead, keep to high ground."
+NORMAL_TEXT = "Normal."
+
+
+def current_message():
+    """The words for a test alarm, based on the latest water level.
+
+    Returns (title, body, severity). At 0% the water is normal, so say so.
+    Anything above 0% (or no reading at all) is treated as the real alarm text.
+    """
+    try:
+        reading = config.db_ref("sensor_data/latest").get() or {}
+        level = reading.get("water_level")
+    except Exception:   # no internet must never break the admin panel
+        level = None
+    if level is not None and float(level) <= 0:
+        return "Flood status: Normal", f"Water level is 0%. {NORMAL_TEXT}", "NORMAL"
+    suffix = f" Water level {int(float(level))}%." if level is not None else ""
+    return "DANGER: flood alert", DANGER_TEXT + suffix, "DANGER"
+
+
 def send(title, message):
     """Send in the background so a slow network never delays the sensor readings."""
     threading.Thread(target=_send_all, args=(title, message), daemon=True).start()
@@ -132,7 +153,8 @@ def register_push(app):
         if not config.db_ref(path).get():
             return jsonify(ok=False, error="This phone is not signed up yet."), 404
         # a short wait so there is time to lock the phone; only this phone gets it
-        threading.Timer(10, _send_all, ("TEST flood alert", "This is only a test.", path)).start()
+        title, body, _ = current_message()
+        threading.Timer(10, _send_all, (title, body, path)).start()
         return jsonify(ok=True)
 
     @app.route("/api/push/subscribe", methods=["DELETE"])

@@ -42,6 +42,8 @@ STATUS_RANK = {"NORMAL": 0, "WARNING": 1, "DANGER": 2}
 HEARTBEAT_SECONDS = 5          # how often we tell Firebase "backend is alive"
 RECONNECT_WAIT_SECONDS = 3     # wait between reconnect tries
 NO_DATA_TIMEOUT_SECONDS = 15   # no data for this long = treat Arduino as disconnected
+GATE_POLL_SECONDS = 1          # how often we look for a gate command from the website
+GATE_COMMAND_MAX_AGE_MS = 15000  # ignore a command older than this (never close a gate "late")
 
 # Known USB chip IDs of Arduino UNO boards and common clones
 ARDUINO_USB_VENDOR_IDS = (0x2341, 0x2A03, 0x1A86, 0x0403, 0x10C4)  # Arduino, Arduino.org, CH340, FTDI, CP210x
@@ -173,9 +175,9 @@ def make_alert_message(severity, reading):
 
     if severity == "DANGER":
         line = limits.get("flood_danger")
-        text = f"Water level reached {water}%"
+        text = f"{notify.DANGER_TEXT} Water level reached {water}%"
         text += f" (danger line is {line}%)." if line is not None else "."
-        return text + " Possible flooding. Move to higher ground and switch off electricity near water."
+        return text + " Switch off electricity near water."
 
     line = limits.get("flood_warning")
     text = f"Water level reached {water}%"
@@ -407,6 +409,33 @@ def send_heartbeat():
 
 
 # ----------------------------------------------------------------------
+# Gate commands from the website
+# The website runs on another computer (Fly.io), so it leaves the command in
+# Firebase. This loop picks it up and hands it to the monitor loop below,
+# which owns the USB port.
+# ----------------------------------------------------------------------
+def run_gate_listener(stop_event):
+    last_handled = 0
+    while not stop_event.is_set():
+        command = firebase_read("commands/gate")
+        if isinstance(command, dict):
+            stamp = int(command.get("timestamp_ms", 0) or 0)
+            letter = command.get("command")
+            if stamp > last_handled and letter in ("C", "O", "A"):
+                last_handled = stamp
+                if now_ms() - stamp > GATE_COMMAND_MAX_AGE_MS:
+                    log(f"Ignored an old gate command '{letter}'.", "WARN")
+                else:
+                    with state_lock:
+                        monitor_state["pending_command"] = letter
+                    firebase_write("update", "system_status", {
+                        "last_gate_command": {"action": command.get("action"), "time": now_text()},
+                    })
+                firebase_write("delete", "commands/gate")
+        stop_event.wait(GATE_POLL_SECONDS)
+
+
+# ----------------------------------------------------------------------
 # The monitoring loop (runs in the background while the website runs)
 # ----------------------------------------------------------------------
 def run_monitor(stop_event):
@@ -435,6 +464,7 @@ def run_monitor(stop_event):
         if connection is None:
             connection = open_serial()
             if connection is None:
+                update_state(pending_command=None)   # never send an old command later
                 mark_arduino_disconnected("not found")
                 stop_event.wait(RECONNECT_WAIT_SECONDS)
             else:
@@ -525,6 +555,7 @@ def main():
     stop_event = threading.Event()
     monitor_thread = threading.Thread(target=run_monitor, args=(stop_event,), daemon=True)
     monitor_thread.start()
+    threading.Thread(target=run_gate_listener, args=(stop_event,), daemon=True).start()
 
     # The website lives in app.py. We pass it our shared state.
     from app import create_app

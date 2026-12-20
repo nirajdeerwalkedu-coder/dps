@@ -18,8 +18,9 @@ function show() {
   const fresh = reading && Date.now() - reading.last_updated_ms < OLD_AFTER_MS;
   const level = reading ? Math.max(0, Math.min(100, Number(reading.water_level) || 0)) : null;
   // a real alert wins; otherwise never say "safe" unless the reading is live
-  const worst = alerts.some((a) => a.severity === "DANGER") ? "danger"
-    : alerts.length ? "warning" : fresh ? reading.flood_status.toLowerCase() : "unknown";
+  const active = alerts.filter((a) => a.severity !== "NORMAL");   // a "Normal" test is not a warning
+  const worst = active.some((a) => a.severity === "DANGER") ? "danger"
+    : active.length ? "warning" : fresh ? reading.flood_status.toLowerCase() : "unknown";
 
   const words = {
     normal: ["✅", "Water level is normal", "Nothing to do right now."],
@@ -69,7 +70,7 @@ function track() {
 const siren = $("alarm-sound");
 
 function ring(alert) {
-  set("alarm-title", alert.test ? "TEST alarm (not a real flood)" : alert.severity === "DANGER" ? "DANGER: flood risk" : "Water is rising");
+  set("alarm-title", alert.severity === "NORMAL" ? "Normal" : alert.severity === "DANGER" ? "DANGER: flood risk" : "Water is rising");
   set("alarm-text", alert.message || "");
   $("alarm").classList.remove("hidden");
   navigator.vibrate?.([600, 200, 600, 200, 600]);
@@ -203,7 +204,7 @@ if ($("btn-protect")) {
   });
   $("btn-test-sound").addEventListener("click", () => {
     unlocked = true;
-    ring({ test: true, message: "This is how your alarm sounds." });
+    ring({ test: true, severity: "DANGER", message: "Danger ahead, keep to high ground." });
   });
 }
 

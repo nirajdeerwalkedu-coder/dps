@@ -43,15 +43,18 @@ async function refreshStatus() {
   const s = await call("/api/admin/status");
   if (!s) return;
   const services = "Firebase: " + (s.firebase_ok ? "connected" : "offline") + ". " + (s.last_error ? "Last error: " + s.last_error + " " : "");
-  $("live-status").textContent = services + (!s.connected
-    ? "Arduino not connected."
-    : "Arduino connected. Water level " + (s.water_level ?? "--") + "% (" + (s.flood_status || "--") + "), updated " + (s.updated || "--"));
+  const gate = s.gate_action ? " Last gate command: " + s.gate_action + " at " + s.gate_time + "." : "";
+  $("live-status").textContent = services + (!s.backend_online
+    ? "The laptop program is not running (start python src/hakathon.py)."
+    : !s.connected
+      ? "Arduino not connected."
+      : "Arduino connected. Water level " + (s.water_level ?? "--") + "% (" + (s.flood_status || "--") + "), updated " + (s.updated || "--") + "." + gate);
 }
 setInterval(refreshStatus, 3000);
 
 for (const button of document.querySelectorAll("[data-gate]")) {
   button.addEventListener("click", async () => {
-    if (await call("/api/admin/gate", "POST", { action: button.dataset.gate })) say("Gate command sent.");
+    if (await call("/api/admin/gate", "POST", { action: button.dataset.gate })) say("Gate command sent. The Arduino gets it within a second or two.");
   });
 }
 $("btn-test-start").addEventListener("click", async () => {
